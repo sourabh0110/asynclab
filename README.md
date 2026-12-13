@@ -2,13 +2,28 @@
 
 An interactive playground that shows what really happens when an app sends many API requests at once: **concurrency limits, retries with exponential backoff, timeouts, cancellation and request queues**.
 
-> Status: work in progress. The tested core library is done; the interactive timeline UI is next.
+> Status: work in progress. The live timeline and strategy controls work; more strategies are coming.
 
 ## Why
 
 Most bugs in real frontends come from async behaviour: duplicate requests, retry storms, requests that never finish, or results arriving in the wrong order. AsyncLab makes that behaviour visible, so you can change the settings and watch the effect.
 
-## What's inside
+## How it works
+
+```
+Run ─▶ queue (createLimiter) ─▶ retry with backoff ─▶ withTimeout ─▶ fake API
+          │                        │                      │
+          └──────────── every step is recorded in a timeline store ─────────┘
+                                     │
+                       React reads it with useSyncExternalStore
+```
+
+- `src/sim/runScenario.ts` connects the pipeline and records each step.
+- `src/sim/timelineStore.ts` keeps the run state as immutable snapshots.
+- `src/hooks/useScenario.ts` subscribes React to the store and owns the `AbortController` behind **Cancel all**.
+- `src/components/Timeline.tsx` draws the rows as SVG bars, with a live "now" line driven by `requestAnimationFrame`.
+
+## What's inside the library
 
 `src/lib` is a small, dependency-free TypeScript library. Every helper supports `AbortSignal`.
 
@@ -43,8 +58,8 @@ npm run coverage   # tests with a coverage report
 ## Roadmap
 
 - [x] Core async library with tests
-- [ ] Interactive timeline of every request and retry
-- [ ] Strategy controls: concurrency, retries, backoff, timeout, cancel
+- [x] Interactive timeline of every request and retry
+- [x] Strategy controls: concurrency, retries, backoff, timeout, cancel
 - [ ] Promise.all vs allSettled vs race vs any, side by side
 - [ ] Request deduplication and circuit breaker
 - [ ] Shareable scenarios through the URL
